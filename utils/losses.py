@@ -216,6 +216,7 @@ class MultiResolutionSTFTLoss(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Compute STFT loss for a single resolution."""
         window = torch.hann_window(win_length, device=y_pred.device)
+        pad_mode = "reflect" if y_pred.size(-1) > fft_size // 2 else "constant"
 
         # Compute STFT
         pred_stft = torch.stft(
@@ -224,6 +225,7 @@ class MultiResolutionSTFTLoss(nn.Module):
             hop_length=hop_size,
             win_length=win_length,
             window=window,
+            pad_mode=pad_mode,
             return_complex=True,
         )
         true_stft = torch.stft(
@@ -232,6 +234,7 @@ class MultiResolutionSTFTLoss(nn.Module):
             hop_length=hop_size,
             win_length=win_length,
             window=window,
+            pad_mode=pad_mode,
             return_complex=True,
         )
 

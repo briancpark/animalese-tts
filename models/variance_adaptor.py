@@ -214,6 +214,9 @@ class VarianceAdaptor(nn.Module):
         pitch_target: Optional[torch.Tensor] = None,
         energy_target: Optional[torch.Tensor] = None,
         max_len: Optional[int] = None,
+        duration_scale: float = 1.0,
+        pitch_scale: float = 1.0,
+        energy_scale: float = 1.0,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Args:
@@ -223,6 +226,9 @@ class VarianceAdaptor(nn.Module):
             pitch_target: Ground truth pitch for training
             energy_target: Ground truth energy for training
             max_len: Maximum output length
+            duration_scale: Multiplier for predicted frame counts
+            pitch_scale: Multiplier for predicted pitch in Hz
+            energy_scale: Multiplier for predicted RMS energy
 
         Returns:
             - Adapted output (batch, mel_len, hidden_dim)
@@ -238,7 +244,12 @@ class VarianceAdaptor(nn.Module):
         if duration_target is not None:
             duration_rounded = duration_target
         else:
-            duration_rounded = torch.clamp(torch.round(torch.exp(duration_pred) - 1), min=0)
+            frames = torch.expm1(duration_pred).clamp_min(1)
+            duration_rounded = (frames * duration_scale).round().clamp_min(1)
+            if mask is not None:
+                duration_rounded = duration_rounded.masked_fill(mask, 0)
+            if not (duration_rounded.sum(dim=1) < torch.iinfo(torch.long).max).all():
+                raise ValueError("Predicted frame count is invalid. Reduce the duration scale.")
 
         # Apply length regulation
         x, output_lengths = self.length_regulator(x, duration_rounded, max_len)
@@ -254,8 +265,7 @@ class VarianceAdaptor(nn.Module):
         if pitch_target is not None:
             pitch = pitch_target
         else:
-            # Convert log-pitch prediction to Hz
-            pitch = torch.exp(pitch_pred) * 200  # Base frequency around 200 Hz
+            pitch = pitch_pred * pitch_scale
 
         # Add pitch embedding
         pitch_emb = self.pitch_embedding(pitch)
@@ -267,7 +277,7 @@ class VarianceAdaptor(nn.Module):
         if energy_target is not None:
             energy = energy_target
         else:
-            energy = torch.sigmoid(energy_pred)
+            energy = energy_pred * energy_scale
 
         # Add energy embedding
         energy_emb = self.energy_embedding(energy)

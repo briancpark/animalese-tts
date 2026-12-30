@@ -184,6 +184,16 @@ class AnimaleseTTS(nn.Module):
             "output_lens": output_lens,
         }
 
+    @staticmethod
+    def validate_scales(duration_scale: float, pitch_scale: float, energy_scale: float) -> None:
+        for name, value in (
+            ("duration", duration_scale),
+            ("pitch", pitch_scale),
+            ("energy", energy_scale),
+        ):
+            if not 0 < value < float("inf"):
+                raise ValueError(f"{name} scale must be finite and positive")
+
     @torch.no_grad()
     def infer(
         self,
@@ -206,6 +216,9 @@ class AnimaleseTTS(nn.Module):
         Returns:
             Dictionary containing generated audio and mel spectrogram
         """
+        if chars.size(1) == 0 or (char_lens is not None and (char_lens <= 0).any()):
+            raise ValueError("Each input must contain at least one character")
+        self.validate_scales(duration_scale, pitch_scale, energy_scale)
         self.eval()
 
         # Create padding mask
@@ -219,14 +232,13 @@ class AnimaleseTTS(nn.Module):
         encoder_output = self.encoder(chars, mask)
 
         # Apply variance adaptor (no targets - uses predictions)
-        adapted_output, duration_pred, pitch_pred, energy_pred, output_lens = self.variance_adaptor(
+        adapted_output, duration_pred, _, _, output_lens = self.variance_adaptor(
             encoder_output,
             mask=mask,
+            duration_scale=duration_scale,
+            pitch_scale=pitch_scale,
+            energy_scale=energy_scale,
         )
-
-        # Apply scaling
-        # Note: scaling is applied during variance adaptor in a more sophisticated implementation
-        # Here we just use the raw predictions
 
         # Project to decoder dimension if needed
         if self.enc_to_dec_proj is not None:

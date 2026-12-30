@@ -133,8 +133,10 @@ class Trainer:
         warmup_steps = cfg["warmup_steps"]
 
         def lr_lambda(step):
+            if not warmup_steps:
+                return 1.0
             if step < warmup_steps:
-                return step / warmup_steps
+                return (step + 1) / warmup_steps
             return max(0.1, 0.5 * (1 + (warmup_steps - step) / (warmup_steps * 10)))
 
         self.scheduler_g = optim.lr_scheduler.LambdaLR(self.optimizer_g, lr_lambda)
@@ -199,78 +201,50 @@ class Trainer:
                 char_lens=char_lens,
             )
 
-            fake_audio = outputs["audio"]
-
-            # Train discriminators
-            if has_audio and self.step > 1000:  # Start GAN training after warmup
-                self.optimizer_d.zero_grad()
-
-                # Match audio lengths
+            total_loss = acoustic_loss
+            if has_audio:
+                fake_audio = outputs["audio"]
                 min_len = min(real_audio.size(2), fake_audio.size(2))
-                real_audio_matched = real_audio[:, :, :min_len]
-                fake_audio_matched = fake_audio[:, :, :min_len].detach()
+                real_audio = real_audio[:, :, :min_len]
+                fake_audio = fake_audio[:, :, :min_len]
+                sc_loss, mag_loss = self.stft_loss(fake_audio, real_audio)
+                total_loss = total_loss + sc_loss + mag_loss
 
-                # MPD
-                mpd_real, mpd_real_fmaps = self.mpd(real_audio_matched)
-                mpd_fake, mpd_fake_fmaps = self.mpd(fake_audio_matched)
-                mpd_loss = discriminator_loss(mpd_real, mpd_fake)
-
-                # MSD
-                msd_real, msd_real_fmaps = self.msd(real_audio_matched)
-                msd_fake, msd_fake_fmaps = self.msd(fake_audio_matched)
-                msd_loss = discriminator_loss(msd_real, msd_fake)
-
-                disc_loss = mpd_loss + msd_loss
+            if has_audio and self.step > 1000:
+                self.optimizer_d.zero_grad()
+                mpd_real, _ = self.mpd(real_audio)
+                mpd_fake, _ = self.mpd(fake_audio.detach())
+                msd_real, _ = self.msd(real_audio)
+                msd_fake, _ = self.msd(fake_audio.detach())
+                disc_loss = discriminator_loss(mpd_real, mpd_fake) + discriminator_loss(msd_real, msd_fake)
                 disc_loss.backward()
                 self.optimizer_d.step()
+                self.scheduler_d.step()
 
-                epoch_losses["disc"] += disc_loss.item()
+                with torch.no_grad():
+                    _, mpd_real_fmaps = self.mpd(real_audio)
+                    _, msd_real_fmaps = self.msd(real_audio)
+                mpd_fake, mpd_fake_fmaps = self.mpd(fake_audio)
+                msd_fake, msd_fake_fmaps = self.msd(fake_audio)
 
-                # Generator adversarial training
-                self.optimizer_g.zero_grad()
-
-                # Recompute discriminator outputs for generator update
-                mpd_fake, mpd_fake_fmaps = self.mpd(fake_audio[:, :, :min_len])
-                msd_fake, msd_fake_fmaps = self.msd(fake_audio[:, :, :min_len])
-
-                # Generator loss
                 gen_loss = generator_loss(mpd_fake) + generator_loss(msd_fake)
-
-                # Feature matching loss
                 fm_loss = (
                     feature_matching_loss(mpd_real_fmaps, mpd_fake_fmaps)
                     + feature_matching_loss(msd_real_fmaps, msd_fake_fmaps)
                 )
-
-                # STFT loss
-                sc_loss, mag_loss = self.stft_loss(
-                    fake_audio[:, :, :min_len], real_audio_matched
-                )
-
-                # Total generator loss
-                total_loss = acoustic_loss + 0.1 * gen_loss + 2.0 * fm_loss + (sc_loss + mag_loss)
-
-                total_loss.backward()
-                torch.nn.utils.clip_grad_norm_(
-                    self.model.parameters(), self.config["training"]["grad_clip"]
-                )
-                self.optimizer_g.step()
-
+                total_loss = total_loss + 0.1 * gen_loss + 2.0 * fm_loss
+                epoch_losses["disc"] += disc_loss.item()
                 epoch_losses["gen"] += gen_loss.item()
                 epoch_losses["fm"] += fm_loss.item()
 
-            else:
-                # Acoustic-only training (warmup)
-                self.optimizer_g.zero_grad()
-                acoustic_loss.backward()
-                torch.nn.utils.clip_grad_norm_(
-                    self.model.parameters(), self.config["training"]["grad_clip"]
-                )
-                self.optimizer_g.step()
-
-            # Update schedulers
+            self.optimizer_g.zero_grad()
+            total_loss.backward()
+            torch.nn.utils.clip_grad_norm_(
+                self.model.parameters(), self.config["training"]["grad_clip"]
+            )
+            self.optimizer_g.step()
             self.scheduler_g.step()
-            self.scheduler_d.step()
+            loss_dict["total"] = total_loss
 
             # Accumulate losses
             epoch_losses["total"] += loss_dict["total"].item()

@@ -4,8 +4,8 @@ Inference script for Animalese TTS.
 Generate Animalese audio from text using a trained model.
 
 Usage:
-    python inference.py --checkpoint checkpoints/best.pt --text "Hello, how are you?"
-    python inference.py --checkpoint checkpoints/best.pt --input texts.txt --output-dir outputs/
+    python inference.py --checkpoint checkpoints/final.pt --text "Hello, how are you?"
+    python inference.py --checkpoint checkpoints/final.pt --input texts.txt --output outputs/
 """
 
 import os
@@ -103,7 +103,7 @@ class AnimaleseGenerator:
 
         audio = output["audio"].squeeze().cpu().numpy()
 
-        # Normalize
+        audio = audio - audio.mean()
         max_val = np.max(np.abs(audio))
         if max_val > 0:
             audio = audio / max_val * 0.9
@@ -165,6 +165,12 @@ def main():
         help="Device (cuda/cpu)"
     )
     args = parser.parse_args()
+    if args.text == "":
+        parser.error("--text must contain at least one character")
+    try:
+        AnimaleseTTS.validate_scales(args.duration_scale, args.pitch_scale, args.energy_scale)
+    except ValueError as error:
+        parser.error(str(error))
 
     # Initialize generator
     generator = AnimaleseGenerator(args.checkpoint, args.device)
@@ -212,7 +218,7 @@ def main():
                     )
                     sf.write(args.output, audio, generator.sample_rate)
                     print(f"Saved to {args.output}")
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             print("\nExiting...")
 
 

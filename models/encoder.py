@@ -176,7 +176,9 @@ class CharacterEncoder(nn.Module):
         Returns:
             Hidden representations, shape (batch, seq_len, hidden_dim)
         """
-        # Embed characters
+        vocab_size = self.embedding.num_embeddings
+        unknown = min(ord("?"), vocab_size - 1)
+        chars = chars.masked_fill(chars >= vocab_size, unknown)
         x = self.embedding(chars)
 
         # Project to hidden dimension

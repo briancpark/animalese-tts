@@ -288,8 +288,7 @@ def create_dataloader(
         shuffle=shuffle,
         num_workers=num_workers,
         collate_fn=collator,
-        pin_memory=True,
-        drop_last=True,
+        pin_memory=torch.cuda.is_available(),
     )
 
     return dataloader

@@ -135,18 +135,11 @@ class AudioProcessor:
         Returns:
             Energy contour, shape (mel_len,)
         """
-        # STFT
-        stft = librosa.stft(
-            audio,
-            n_fft=self.n_fft,
+        return librosa.feature.rms(
+            y=audio,
+            frame_length=self.win_length,
             hop_length=self.hop_length,
-            win_length=self.win_length,
-        )
-
-        # Energy as L2 norm of magnitude spectrogram
-        energy = np.linalg.norm(np.abs(stft), axis=0)
-
-        return energy
+        )[0]
 
     def process_audio(self, audio: np.ndarray) -> Dict[str, np.ndarray]:
         """
