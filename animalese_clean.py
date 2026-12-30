@@ -1,20 +1,15 @@
-"""
-Clean Animalese Generator - No static/noise
-
-Pure sine-based synthesis for crystal clear Animalese sounds.
-"""
+"""Animalese speech from short vocal samples or the classic harmonic synthesizer."""
 
 import numpy as np
 import soundfile as sf
 from scipy import signal
 import argparse
 
+from chatter import render
+
 
 class CleanAnimalese:
-    """
-    Clean Animalese synthesizer with no background noise.
-    Uses pure sine waves shaped by formant filters.
-    """
+    """Convert letters to speech with independent pitch and timing controls."""
 
     def __init__(
         self,
@@ -22,8 +17,14 @@ class CleanAnimalese:
         char_duration_ms: int = 55,
         base_pitch: float = 240.0,
         voice_type: str = "normal",
+        style: str = "natural",
     ):
+        if style not in ("natural", "classic"):
+            raise ValueError("Choose a natural or classic style.")
+        self.style = style
         self.sample_rate = sample_rate
+        if not np.isfinite(char_duration_ms) or char_duration_ms < 1:
+            raise ValueError("Character duration must be at least 1 ms")
         self.char_duration = int(sample_rate * char_duration_ms / 1000)
 
         # Voice presets
@@ -36,6 +37,9 @@ class CleanAnimalese:
         else:
             self.base_pitch = base_pitch
             self.formant_shift = 1.0
+
+        if not 0 < self.base_pitch < sample_rate / 2:
+            raise ValueError("Voice pitch must be positive and below half the sample rate")
 
         # Clean vowel formants
         self.vowels = {
@@ -113,7 +117,7 @@ class CleanAnimalese:
         """Calculate pitch with melodic variation."""
         # Character-based variation
         if char.isalpha():
-            char_val = ord(char.lower()) - ord('a')
+            char_val = ord(char) - ord('a')
             semitones = ((char_val % 5) - 2) * 0.8  # Subtle variation
         else:
             semitones = 0
@@ -130,8 +134,6 @@ class CleanAnimalese:
 
     def _synthesize_char(self, char: str, pitch: float) -> np.ndarray:
         """Synthesize a single character."""
-        char_lower = char.lower()
-
         # Silence for spaces/punctuation
         if char == ' ':
             return np.zeros(int(self.char_duration * 0.35))
@@ -145,12 +147,12 @@ class CleanAnimalese:
             return np.zeros(int(self.char_duration * 0.15))
 
         # Get formants
-        if char_lower in self.vowels:
-            formants = self.vowels[char_lower]
+        if char in self.vowels:
+            formants = self.vowels[char]
             duration = int(self.char_duration * 1.1)
             is_vowel = True
         else:
-            vowel = self.consonant_to_vowel.get(char_lower, 'a')
+            vowel = self.consonant_to_vowel.get(char, 'a')
             formants = self.vowels[vowel]
             duration = int(self.char_duration * 0.85)
             is_vowel = False
@@ -171,15 +173,18 @@ class CleanAnimalese:
 
     def synthesize(self, text: str) -> np.ndarray:
         """Convert text to clean Animalese audio."""
+        if not text:
+            return np.zeros(1000, dtype=np.float32)
+        if self.style == "natural":
+            return render(text, self.sample_rate, self.char_duration, self.base_pitch)
+
         segments = []
 
         for i, char in enumerate(text):
+            char = char.lower()[0]
             pitch = self._get_pitch(char, i, len(text))
             segment = self._synthesize_char(char, pitch)
             segments.append(segment)
-
-        if not segments:
-            return np.zeros(1000, dtype=np.float32)
 
         audio = np.concatenate(segments)
 
@@ -206,15 +211,20 @@ def main():
     parser.add_argument("--text", type=str, required=True)
     parser.add_argument("--output", type=str, default="animalese_clean.wav")
     parser.add_argument("--voice", choices=["high", "normal", "low"], default="normal")
+    parser.add_argument("--style", choices=["natural", "classic"], default="natural")
     parser.add_argument("--pitch", type=float, default=240.0)
     parser.add_argument("--speed", type=int, default=55, help="Duration per char in ms")
     args = parser.parse_args()
 
-    synth = CleanAnimalese(
-        base_pitch=args.pitch,
-        voice_type=args.voice,
-        char_duration_ms=args.speed,
-    )
+    try:
+        synth = CleanAnimalese(
+            base_pitch=args.pitch,
+            voice_type=args.voice,
+            style=args.style,
+            char_duration_ms=args.speed,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     synth.save(args.text, args.output)
 
 

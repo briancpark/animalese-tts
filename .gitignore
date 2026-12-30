@@ -83,6 +83,7 @@ tensorboard/
 *.mp3
 *.ogg
 *.flac
+!voices/syllables.flac
 
 # Data (generated/downloaded)
 data/train/

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8cdcf4"/><stop offset=".7" stop-color="#d2f6ee"/></linearGradient>
+    <linearGradient id="hill" x2=".1" y2="1"><stop stop-color="#b4e979"/><stop offset="1" stop-color="#83d679"/></linearGradient>
+    <path id="cloud" fill="#fffff7" d="M0 35Q3 19 24 22C25 7 49 -8 67 13Q91 5 95 29Q113 27 117 40H0Z"/>
+    <g id="tree">
+      <path d="M-13 22Q-9 63 -19 96Q0 104 18 96Q11 73 13 42" fill="#b0754f"/>
+      <path d="M-8 46L-11 89M3 69L4 91" stroke="#e0a76d" stroke-width="5" stroke-linecap="round"/>
+      <path fill="#399f6e" d="M-57 5Q-85 -34 -48 -49Q-55 -86 -15 -89Q11 -107 35 -79Q67 -73 60 -41Q93 -16 62 9Q65 51 24 47Q-2 68 -26 46Q-63 45 -57 5"/>
+      <path fill="#63c976" d="M-65 6Q-89 -23 -60 -47Q-68 -79 -38 -83Q-23 -117 9 -95Q49 -107 56 -67Q80 -54 67 -33Q88 -11 62 9Q39 29 16 12Q-3 40 -35 13Q-55 20 -65 6"/>
+      <path fill="#90d973" d="M-63 -56Q-62 -80 -38 -83Q-23 -117 9 -95Q49 -107 56 -67Q44 -48 16 -60Q3 -29 -22 -42Q-52 -20 -63 -56"/>
+      <g fill="#c4e871"><ellipse cx="-34" cy="-64" rx="9" ry="5" transform="rotate(-32 -34 -64)"/><ellipse cx="-13" cy="-79" rx="6" ry="4"/><ellipse cx="30" cy="-75" rx="11" ry="5" transform="rotate(25 30 -75)"/></g>
+      <g id="fruit">
+        <path d="M-9 -5Q-5 -14 0 -10Q7 -14 12 -7Q18 9 2 13Q-13 12 -9 -5" fill="#f76552"/>
+        <path d="M0 -8L-2 -16" stroke="#926244" stroke-width="3" stroke-linecap="round"/>
+        <path d="M0 -12Q2 -24 14 -18Q11 -10 0 -12" fill="#288f59"/>
+        <ellipse cx="-4" cy="-5" rx="3" ry="2.5" fill="#ffc6a2"/>
+      </g>
+      <use href="#fruit" transform="translate(-38 -20)"/><use href="#fruit" transform="translate(22 -35)"/>
+    </g>
+    <g id="pine">
+      <path fill="#54bf91" d="M0 -90Q8 -97 29 -49H21L36 -22H25L45 4Q0 22 -45 4L-25 -22H-36L-20 -49H-29Z"/>
+      <path fill="#7ed59b" d="M0 -90Q8 -97 29 -49Q0 -39 -29 -49Z"/>
+    </g>
+    <g id="flower">
+      <path d="M0 1V18L-6 14" stroke="#459e5c" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M-4 -5C-8 -16 8 -16 4 -5C15 -11 17 5 6 3C16 14 0 17 0 7C-4 19 -16 8 -6 3C-17 6 -15 -10 -4 -5" fill="currentColor"/>
+      <circle r="4.8" fill="#ffbc36"/>
+    </g>
+    <g id="grass" fill="none" stroke="#60bb65" stroke-width="4" stroke-linecap="round">
+      <path d="M-6 1L-10 -4M0 0L1 -7M6 1L10 -2"/>
+    </g>
+    <path id="bush" d="M0 45Q-12 0 30 5Q48 -22 75 5Q112 -7 117 20Q139 16 142 45Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1000V300H0Z"/>
+  <g opacity=".8">
+    <use href="#cloud" transform="translate(-24 21) scale(1.22)"/><use href="#cloud" transform="translate(347 14) scale(.8)"/>
+    <use href="#cloud" transform="translate(555 -22) scale(1.5)"/><use href="#cloud" transform="translate(766 6)"/>
+    <use href="#cloud" transform="translate(896 57) scale(1.2)"/>
+  </g>
+  <g fill="#fffdf2" opacity=".85">
+    <rect x="110" y="76" width="68" height="7" rx="4"/><rect x="314" y="79" width="66" height="4" rx="2"/><rect x="830" y="56" width="104" height="5" rx="3"/>
+  </g>
+  <path fill="#8cdcc4" d="M0 130Q59 93 149 165Q240 63 370 169Q429 104 563 137Q818 73 1000 140V285H0"/>
+  <path fill="#73d0a6" d="M0 147Q63 130 119 162Q184 122 283 193Q346 147 450 180Q509 112 632 173Q851 88 1000 160V300H0"/>
+  <use href="#pine" transform="translate(115 204) scale(.86)"/><use href="#pine" transform="translate(166 209) scale(.7)"/>
+  <use href="#pine" transform="translate(382 210) scale(.83)"/><use href="#pine" transform="translate(908 182)"/>
+  <path fill="#ade277" d="M0 177Q164 239 487 185T1000 193V300H0"/>
+  <use href="#tree" transform="translate(29 129) scale(1.17)"/>
+  <use href="#tree" transform="translate(1000 133) scale(-1.11 1.11)"/>
+  <use href="#bush" fill="#4fba75" transform="translate(-33 207) scale(1.23)"/><use href="#bush" fill="#50b573" transform="translate(879 211)"/>
+  <use href="#bush" fill="#79cd70" transform="translate(76 224) scale(.84)"/>
+  <path d="M0 247Q147 233 379 259Q445 175 785 208Q905 239 1000 230V300H0" fill="url(#hill)"/>
+  <path d="M457 300Q484 266 670 246L795 246Q661 261 628 300" fill="#f9df9b"/>
+  <path d="M0 255Q196 212 434 267T1000 241V300H0" fill="#ace676" opacity=".45"/>
+  <g fill="#dbf497">
+    <ellipse cx="111" cy="248" rx="22" ry="4"/><ellipse cx="75" cy="260" rx="9" ry="3"/>
+    <ellipse cx="375" cy="252" rx="10" ry="3"/><ellipse cx="733" cy="278" rx="13" ry="3"/><ellipse cx="850" cy="255" rx="22" ry="4"/>
+    <ellipse cx="906" cy="267" rx="8" ry="3"/><ellipse cx="450" cy="277" rx="14" ry="3"/>
+  </g>
+  <use href="#grass" transform="translate(108 284)"/><use href="#grass" transform="translate(153 253) scale(.7)"/><use href="#grass" transform="translate(457 254) scale(.75)"/>
+  <use href="#grass" transform="translate(648 288)"/><use href="#grass" transform="translate(822 282) scale(.82)"/><use href="#grass" transform="translate(949 246) scale(.7)"/>
+  <use href="#bush" transform="translate(-86 277) scale(1.2)" fill="#4db66f"/><use href="#bush" transform="translate(873 282)" fill="#42ad70"/>
+  <g color="#fffef1">
+    <use href="#flower" transform="translate(34 265) scale(1.21)"/><use href="#flower" transform="translate(68 280) scale(.8)"/><use href="#flower" transform="translate(371 276) scale(.92)"/>
+    <use href="#flower" transform="translate(707 265) scale(.7)"/><use href="#flower" transform="translate(798 274) scale(.94)"/><use href="#flower" transform="translate(958 268) scale(1.14)"/>
+  </g>
+  <g color="#ff8b81">
+    <use href="#flower" transform="translate(127 262) scale(.8)"/><use href="#flower" transform="translate(399 266) scale(.7)"/><use href="#flower" transform="translate(916 271) scale(.84)"/>
+  </g>
+</svg>

@@ -7,71 +7,77 @@ Usage:
     python speak.py --stdin < file.txt
 """
 
-import sys
 import argparse
-import tempfile
 import os
+import shutil
 import subprocess
-from animalese_clean import CleanAnimalese
-import numpy as np
+import sys
+import tempfile
+
 import soundfile as sf
 
-# Try to import sounddevice for direct playback
+from animalese_clean import CleanAnimalese
+
 try:
     import sounddevice as sd
-    HAS_SOUNDDEVICE = True
 except (ImportError, OSError):
-    HAS_SOUNDDEVICE = False
+    sd = None
+
+
+def make_synthesizer(voice_type, speed):
+    duration = 55 / speed if speed > 0 else 0
+    if not 1 <= duration <= sys.maxsize:
+        raise ValueError("--speed must produce a duration of at least 1 ms (0 < speed <= 55)")
+    return CleanAnimalese(char_duration_ms=int(duration), voice_type=voice_type)
 
 
 def speak_text(text, voice_type="normal", speed=1.0, use_file=False):
     """Convert text to Animalese and play it immediately."""
-    synthesizer = CleanAnimalese(
-        char_duration_ms=int(55 / speed),
-        voice_type=voice_type
-    )
+    synthesizer = make_synthesizer(voice_type, speed)
+    play_audio(synthesizer.synthesize(text), synthesizer.sample_rate, use_file)
 
-    audio = synthesizer.synthesize(text)
 
-    # Try direct playback first, fall back to file-based playback
-    if HAS_SOUNDDEVICE and not use_file:
+def play_audio(audio, sample_rate, use_file=False):
+    """Play audio synchronously or raise RuntimeError if no player succeeds."""
+    if sd is not None and not use_file:
         try:
-            sd.play(audio, samplerate=synthesizer.sample_rate)
+            sd.play(audio, samplerate=sample_rate)
             sd.wait()
             return
         except Exception as e:
             print(f"Direct playback failed: {e}, falling back to file playback", file=sys.stderr)
 
-    # File-based playback (works on WSL2)
-    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp:
-        tmp_path = tmp.name
-
-    try:
-        sf.write(tmp_path, audio, synthesizer.sample_rate)
-
-        # Try various players (works on WSL2 with Windows)
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "speech.wav")
+        sf.write(path, audio, sample_rate)
         players = [
-            ['powershell.exe', '-c', f'(New-Object Media.SoundPlayer "{tmp_path}").PlaySync()'],  # WSL2 -> Windows
-            ['aplay', tmp_path],  # Linux ALSA
-            ['paplay', tmp_path],  # Linux PulseAudio
-            ['ffplay', '-nodisp', '-autoexit', tmp_path],  # ffmpeg
+            ["aplay", path],
+            ["paplay", path],
+            ["ffplay", "-loglevel", "error", "-nodisp", "-autoexit", path],
         ]
-
-        for player_cmd in players:
+        if shutil.which("powershell.exe"):
             try:
-                subprocess.run(player_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                break
-            except (subprocess.CalledProcessError, FileNotFoundError):
+                windows_path = path if os.name == "nt" else subprocess.check_output(
+                    ["wslpath", "-w", path], text=True, stderr=subprocess.DEVNULL
+                ).strip()
+            except (OSError, subprocess.CalledProcessError):
+                pass
+            else:
+                quoted = windows_path.replace("'", "''")
+                command = f"(New-Object Media.SoundPlayer '{quoted}').PlaySync()"
+                players.insert(0, ["powershell.exe", "-NoProfile", "-Command", command])
+
+        for command in players:
+            try:
+                result = subprocess.run(
+                    command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+                )
+                if command[0] == "ffplay" and result.stderr:
+                    raise RuntimeError(result.stderr.decode(errors="replace").strip())
+                return
+            except (OSError, subprocess.CalledProcessError):
                 continue
-        else:
-            print(f"No audio player found. Audio saved to: {tmp_path}", file=sys.stderr)
-            print("Install 'aplay' (alsa-utils) or enable WSL2 audio", file=sys.stderr)
-    finally:
-        # Clean up temp file after a short delay
-        try:
-            os.remove(tmp_path)
-        except:
-            pass
+    raise RuntimeError("Audio playback failed. Check your output device or install aplay, paplay or ffplay.")
 
 
 def main():
@@ -85,17 +91,20 @@ def main():
 
     args = parser.parse_args()
 
-    # Get text from arguments or stdin
-    if args.stdin or not sys.stdin.isatty():
-        text = sys.stdin.read().strip()
-    elif args.text:
+    if args.text and not args.stdin:
         text = ' '.join(args.text)
+    elif args.stdin or not sys.stdin.isatty():
+        text = sys.stdin.read().strip()
     else:
-        parser.print_help()
-        sys.exit(1)
+        parser.error("Provide text or use --stdin")
 
     if text:
-        speak_text(text, voice_type=args.voice, speed=args.speed)
+        try:
+            speak_text(text, voice_type=args.voice, speed=args.speed)
+        except ValueError as e:
+            parser.error(str(e))
+        except (OSError, RuntimeError) as e:
+            parser.exit(1, f"{e}\n")
 
 
 if __name__ == "__main__":

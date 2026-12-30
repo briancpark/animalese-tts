@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e4f5ed">
+  <title>Animalese — Voice studio</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><img src="logo.svg" alt="">Animalese</h1>
+      <button id="test" class="pill sound-test"><svg viewBox="0 0 24 24"><use href="icons.svg#volume"/></svg>Test sound</button>
+      <button id="help" aria-label="Audio help" title="Audio help"><svg viewBox="0 0 24 24"><use href="icons.svg#help"/></svg></button>
+    </header>
+    <article class="studio" aria-label="Voice studio">
+      <section class="stage" aria-label="Text to speak">
+        <div class="character" aria-hidden="true">
+          <svg class="mascot" viewBox="0 0 280 278">
+            <use href="friends.svg#shirt"/>
+            <g class="head">
+              <use href="friends.svg#band"/>
+              <use id="face" href="friends.svg#normal"/>
+              <use href="friends.svg#headphones"/>
+            </g>
+          </svg>
+          <svg class="notes" viewBox="0 0 400 300">
+            <g fill="#fffde7" id="star"><path d="M0 -11Q2 -2 9 0Q2 2 0 11Q-2 2 -9 0Q-2 -2 0 -11"/></g>
+            <use href="#star" x="43" y="117"/><use href="#star" x="308" y="44"/>
+            <use href="#star" x="354" y="155"/>
+            <g class="note" transform="translate(56 67) rotate(-16)" fill="#098e80" stroke="#fffee9" stroke-width="5" paint-order="stroke">
+              <path d="M0 0C2 8 16 -1 13 13Q7 8 3 11L4 23C5 31-10 33-11 26Q-12 20 -2 20L-3 2Q-3 -1 0 0"/>
+            </g>
+            <g class="note" transform="translate(334 86) rotate(14)" fill="#f69443" stroke="#fffce6" stroke-linejoin="round" stroke-width="5" paint-order="stroke">
+              <path d="M0 0L20 -5V16C20 23 7 24 7 17Q7 12 16 13V3L4 6V22C4 28-10 30-10 23Q-10 18 0 18Z"/>
+            </g>
+          </svg>
+        </div>
+        <div class="bubble">
+          <textarea id="text" aria-label="Text to speak" maxlength="300" placeholder="Type something to say…" spellcheck="false">Hello, welcome to my island!</textarea>
+          <button id="clear" aria-label="Clear text" title="Clear text"><svg viewBox="0 0 24 24"><use href="icons.svg#close"/></svg></button>
+          <div class="bubble-foot">
+            <button id="random"><svg viewBox="0 0 24 24"><use href="icons.svg#dice"/></svg>Random phrase</button>
+            <span id="counter"></span>
+          </div>
+        </div>
+      </section>
+      <div class="controls">
+        <section class="voices" aria-labelledby="choose">
+          <div class="heading">
+            <h2 id="choose"><svg viewBox="0 0 24 24"><use href="icons.svg#paw"/></svg>Voices</h2>
+            <div class="styles" role="radiogroup" aria-label="Voice style">
+              <label><input type="radio" name="style" value="natural" checked>Natural</label>
+              <label><input type="radio" name="style" value="classic">Classic</label>
+            </div>
+          </div>
+          <div class="presets" role="radiogroup" aria-labelledby="choose">
+            <label><input type="radio" name="voice" value="normal" checked>
+              <svg class="avatar" viewBox="21 6 238 221"><use href="friends.svg#normal"/></svg>Normal
+              <svg class="tick" viewBox="0 0 24 24"><use href="icons.svg#check"/></svg>
+            </label>
+            <label><input type="radio" name="voice" value="high">
+              <svg class="avatar" viewBox="21 0 238 221"><use href="friends.svg#high"/></svg>High
+              <svg class="tick" viewBox="0 0 24 24"><use href="icons.svg#check"/></svg>
+            </label>
+            <label><input type="radio" name="voice" value="low">
+              <svg class="avatar" viewBox="21 6 238 221"><use href="friends.svg#low"/></svg>Low
+              <svg class="tick" viewBox="0 0 24 24"><use href="icons.svg#check"/></svg>
+            </label>
+          </div>
+        </section>
+        <section class="settings" aria-labelledby="tune">
+          <div class="heading">
+            <h2 id="tune"><svg viewBox="0 0 24 24"><use href="icons.svg#sliders"/></svg>Voice settings</h2>
+            <button id="reset"><svg viewBox="0 0 24 24"><use href="icons.svg#reset"/></svg>Reset</button>
+          </div>
+          <div class="rows">
+            <div class="row">
+              <label for="pitch"><svg viewBox="0 0 24 24"><use href="icons.svg#pitch"/></svg>Pitch</label>
+              <input type="range" min="120" max="420" step="5" value="240" id="pitch">
+              <output for="pitch"></output>
+            </div>
+            <div class="row">
+              <label for="speed"><svg viewBox="0 0 24 24"><use href="icons.svg#speed"/></svg>Speed</label>
+              <input type="range" min="0.5" max="2" step="0.05" value="1" id="speed">
+              <output for="speed"></output>
+            </div>
+            <div class="row">
+              <label for="volume"><svg viewBox="0 0 24 24"><use id="speaker" href="icons.svg#volume"/></svg>Volume</label>
+              <input type="range" min="0" max="125" step="1" value="100" id="volume">
+              <output for="volume"></output>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="player">
+        <button id="play" class="pill" aria-keyshortcuts="Control+Enter Meta+Enter"><svg viewBox="0 0 24 24"><use href="icons.svg#play"/></svg><span>Play</span></button>
+        <div class="timeline">
+          <canvas aria-hidden="true"></canvas>
+          <input type="range" id="seek" min="0" max="1" value="0" step="0.01" aria-label="Playback position" disabled>
+        </div>
+        <span id="time"></span>
+        <button id="loop" aria-label="Loop audio" title="Loop audio" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="icons.svg#repeat"/></svg></button>
+        <button id="download" class="pill" title="Download WAV" aria-label="Download WAV"><svg viewBox="0 0 24 24"><use href="icons.svg#download"/></svg><span>Save WAV</span></button>
+      </div>
+      <p id="message" role="status" hidden></p>
+    </article>
+    <footer>
+      <span><svg viewBox="0 0 24 24"><use href="icons.svg#headphones"/></svg>Audio plays on this device</span>
+      <span><kbd id="key">Ctrl</kbd> + <kbd>Enter</kbd> to play or pause</span>
+    </footer>
+  </main>
+  <dialog id="support" aria-labelledby="help-title">
+    <button id="dismiss" aria-label="Close help" autofocus><svg viewBox="0 0 24 24"><use href="icons.svg#close"/></svg></button>
+    <h2 id="help-title">Can’t hear anything?</h2>
+    <p>Use <b>Test sound</b> for a short chime. It plays in this browser, even if the speech server is offline.</p>
+    <ol>
+      <li>Unmute this tab and check your computer’s volume mixer.</li>
+      <li>Choose the right speakers or headphones in your computer’s sound settings.</li>
+      <li>If you hear the chime, turn up <b>Volume</b>, type a few letters and press <b>Play</b>. You can boost playback to 125%.</li>
+    </ol>
+    <p><b>Save WAV</b> downloads the original speech so you can also listen in a media player.</p>
+    <button id="testHelp" class="pill sound-test"><svg viewBox="0 0 24 24"><use href="icons.svg#volume"/></svg>Test sound</button>
+  </dialog>
+</body>
+</html>

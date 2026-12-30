@@ -155,7 +155,7 @@ class AnimaleseV2:
         """Calculate pitch with natural variation."""
         # Base pitch variation from character
         if char.isalpha():
-            char_val = ord(char.lower()) - ord('a')
+            char_val = ord(char) - ord('a')
             semitones = (char_val % 7) - 3  # -3 to +3 semitones
         else:
             semitones = 0
@@ -186,8 +186,6 @@ class AnimaleseV2:
 
     def _synthesize_phoneme(self, char: str, pitch: float) -> np.ndarray:
         """Synthesize a single phoneme."""
-        char_lower = char.lower()
-
         # Handle non-letters
         if char == ' ':
             return np.zeros(int(self.char_duration * 0.4))
@@ -202,7 +200,7 @@ class AnimaleseV2:
             return np.zeros(int(self.char_duration * 0.2))
 
         # Get phoneme info
-        phoneme = self.phonemes.get(char_lower, self.phonemes['a'])
+        phoneme = self.phonemes.get(char, self.phonemes['a'])
         formants = phoneme['formants']
         duration_mult = phoneme.get('duration', 1.0)
         voiced = phoneme.get('voiced', True)
@@ -245,6 +243,7 @@ class AnimaleseV2:
         prev_pitch = 0
 
         for i, char in enumerate(text):
+            char = char.lower()[0]
             pitch = self._get_pitch(char, i, len(text), prev_pitch)
             segment = self._synthesize_phoneme(char, pitch)
             segments.append(segment)

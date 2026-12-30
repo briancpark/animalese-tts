@@ -1,56 +1,58 @@
 #!/bin/bash
-# Claude Code Hook: Speak responses in Animalese
-# This hook runs after Claude finishes responding and speaks the text
 
-SCRIPT_DIR="${CLAUDE_PROJECT_DIR:-/home/katana/animalese-tts}"
+SCRIPT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
-# Source conda
-if [ -f "$HOME/miniforge3/etc/profile.d/conda.sh" ]; then
+if [ -x "$SCRIPT_DIR/.venv/bin/python3" ]; then
+    export PATH="$SCRIPT_DIR/.venv/bin:$PATH"
+elif [ -f "$HOME/miniforge3/etc/profile.d/conda.sh" ]; then
     source "$HOME/miniforge3/etc/profile.d/conda.sh"
     conda activate animalese-tts 2>/dev/null
 fi
 
-# Read stdin and extract text using Python (no jq dependency)
 LAST_TEXT=$(python3 -c '
-import sys, json
+import json
+import sys
+from collections import deque
+
+def last_response(event):
+    if "last_assistant_message" in event:
+        return event["last_assistant_message"]
+    if not event.get("transcript_path"):
+        return
+    with open(event["transcript_path"], encoding="utf-8") as transcript:
+        lines = deque(transcript, maxlen=50)
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict):
+            continue
+        message = entry.get("message", entry)
+        if not isinstance(message, dict) or message.get("role") != "assistant":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            texts = [part.get("text") for part in content
+                     if isinstance(part, dict) and part.get("type") == "text"]
+            text = "\n".join(t for t in texts if isinstance(t, str))
+            if text:
+                return text
 
 try:
-    # Read hook input from stdin
-    hook_input = json.load(sys.stdin)
-    transcript_path = hook_input.get("transcript_path")
-
-    if not transcript_path:
-        sys.exit(0)
-
-    # Read transcript (JSONL format)
-    with open(transcript_path, "r") as f:
-        lines = f.readlines()
-
-    # Find the last assistant message with text content
-    for line in reversed(lines[-50:]):  # Check last 50 lines
-        try:
-            msg = json.loads(line)
-            if msg.get("role") == "assistant":
-                content = msg.get("content", [])
-                if isinstance(content, list):
-                    for item in content:
-                        if isinstance(item, dict) and item.get("type") == "text":
-                            text = item.get("text", "")
-                            if text:
-                                print(text)
-                                sys.exit(0)
-                elif isinstance(content, str):
-                    print(content)
-                    sys.exit(0)
-        except:
-            continue
-except:
+    event = json.load(sys.stdin)
+    if isinstance(event, dict):
+        text = last_response(event)
+        if isinstance(text, str):
+            print(text)
+except (OSError, ValueError, TypeError):
     pass
 ')
 
 if [ -n "$LAST_TEXT" ]; then
-    # Speak the text (run in background to not block)
-    echo "$LAST_TEXT" | "$SCRIPT_DIR/speak.py" --stdin 2>/dev/null &
+    "$SCRIPT_DIR/speak.py" --stdin <<< "$LAST_TEXT" >/dev/null 2>&1 &
 fi
 
 exit 0

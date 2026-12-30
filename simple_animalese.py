@@ -60,7 +60,7 @@ class SimpleAnimalese:
     def _get_pitch_for_char(self, char: str, position: int, total_length: int) -> float:
         """Calculate pitch for a character."""
         # Base variation from character
-        char_val = ord(char.lower()) if char.isalpha() else ord(' ')
+        char_val = ord(char) if char.isalpha() else ord(' ')
         char_offset = ((char_val % 12) - 6) / 12.0  # -0.5 to 0.5
 
         # Slight melodic contour (rise slightly, then fall at end)
@@ -140,7 +140,7 @@ class SimpleAnimalese:
         envelope[release_start:] = np.linspace(0.7, 0, release_len)
 
         # Vowels sustain longer
-        if char.lower() in 'aeiou':
+        if char in 'aeiou':
             envelope[decay_start:release_start] *= 1.1
             np.clip(envelope, 0, 1, out=envelope)
 
@@ -148,8 +148,6 @@ class SimpleAnimalese:
 
     def _synthesize_char(self, char: str, pitch: float) -> np.ndarray:
         """Synthesize a single character sound."""
-        char_lower = char.lower()
-
         # Handle spaces and punctuation
         if char == ' ':
             return np.zeros(int(self.base_duration * 0.5))
@@ -159,13 +157,13 @@ class SimpleAnimalese:
             return np.zeros(int(self.base_duration * 0.3))
 
         # Determine duration (vowels slightly longer)
-        if char_lower in 'aeiou':
+        if char in 'aeiou':
             duration = int(self.base_duration * 1.2)
-            formants = self.vowel_formants[char_lower]
+            formants = self.vowel_formants[char]
             is_consonant = False
         else:
             duration = self.base_duration
-            vowel = self.consonant_vowels.get(char_lower, 'a')
+            vowel = self.consonant_vowels.get(char, 'a')
             formants = self.vowel_formants[vowel]
             is_consonant = True
 
@@ -195,6 +193,7 @@ class SimpleAnimalese:
         text_len = len(text)
 
         for i, char in enumerate(text):
+            char = char.lower()[0]
             pitch = self._get_pitch_for_char(char, i, text_len)
             segment = self._synthesize_char(char, pitch)
             segments.append(segment)
